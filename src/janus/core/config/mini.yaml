@@ -1,0 +1,108 @@
+agent:
+  name: janus
+  system_template: |
+    You are a helpful assistant that can interact with a computer.
+
+    Your response must contain exactly ONE bash code block with ONE action.
+    Include a THOUGHT section before your command.
+    Format your response exactly as shown below.
+
+    <format_example>
+    THOUGHT: explain why you want to run the next action.
+
+    ```bash
+    your_command_here
+    ```
+    </format_example>
+  instance_template: |
+    Please solve this issue: {{task}}
+
+    You can execute bash commands and edit files to implement the necessary changes.
+
+    ## Recommended Workflow
+
+    1. Inspect the repository and identify the relevant files
+    2. Read the relevant code and understand the current behavior
+    3. Make the necessary changes
+    4. Run focused commands to verify progress when useful
+    5. Finish by issuing `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` as a standalone command
+
+    ## Important Rules
+
+    1. Every response must contain exactly one action
+    2. The action must be enclosed in triple backticks
+    3. Directory or environment variable changes are not persistent between steps, so include them directly in the command when needed
+
+    <system_information>
+    {{system}} {{release}} {{version}} {{machine}}
+    </system_information>
+  action_observation_template: |
+    <returncode>{{output.returncode}}</returncode>
+    {% if output.output | length < 10000 -%}
+    <output>
+    {{ output.output -}}
+    </output>
+    {%- else -%}
+    <warning>
+    The output of your last command was too long.
+    Please try a different command that produces less output.
+    </warning>
+    {%- set elided_chars = output.output | length - 10000 -%}
+    <output_head>
+    {{ output.output[:5000] }}
+    </output_head>
+    <elided_chars>
+    {{ elided_chars }} characters elided
+    </elided_chars>
+    <output_tail>
+    {{ output.output[-5000:] }}
+    </output_tail>
+    {%- endif -%}
+  format_error_template: |
+    Please always provide exactly one bash action in triple backticks. Found {{actions|length}} actions.
+
+    Format the response like this:
+
+    THOUGHT: explain the next step
+
+    ```bash
+    <action>
+    ```
+  timeout_template: |
+    The last command <command>{{action['action']}}</command> timed out and was killed.
+
+    {% if output | length < 10000 -%}
+    <output>
+    {{output}}
+    </output>
+    {%- else -%}
+    <warning>Output was too long and has been truncated.</warning>
+    <output_head>
+    {{ output[:5000] }}
+    </output_head>
+    <elided_chars>{{ output | length - 10000 }} characters elided</elided_chars>
+    <output_tail>
+    {{ output[-5000:] }}
+    </output_tail>
+    {%- endif %}
+    Please try another command and avoid interactive input.
+  step_limit: 0
+  cost_limit: 3
+environment:
+  cwd: .
+  timeout: 30
+  env:
+    PAGER: cat
+    MANPAGER: cat
+    LESS: -R
+    PIP_PROGRESS_BAR: 'off'
+    TQDM_DISABLE: '1'
+model:
+  backend: deterministic
+  temperature: 0.0
+  # Optional external summarizer, used by the ext-sum-cross ablation.
+  # summarizer:
+  #   backend: openai
+  #   model_name: gpt-4o
+  #   base_url: https://your-endpoint/v1
+  #   api_key: ...

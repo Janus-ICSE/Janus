@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "janus-artifact"
+version = "0.1.0"
+description = "Runnable Janus artifact: state-process separation for coding-agent memory, with baselines on a shared mini-swe-agent scaffold"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "tree_sitter",
+  "tree_sitter_python",
+  "jinja2",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+openai = ["openai"]
+
+[project.scripts]
+janus = "janus.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"janus.core" = ["config/*.yaml"]
